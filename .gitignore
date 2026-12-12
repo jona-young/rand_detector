@@ -1,0 +1,13 @@
+# Photos and derived images (customer data, 5 GB+)
+data/
+val_preview/
+
+# Model weights (>100 MB, over GitHub's file limit)
+*.pt
+*.pth
+*.onnx
+
+# Python
+.venv/
+__pycache__/
+*.pyc
