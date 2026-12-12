@@ -77,3 +77,7 @@ model.eval()
 ```
 
 Prepare images the same way as the validation set in `main.py`: pad to a square, resize to 384×384, then apply ImageNet normalization.
+
+## License
+
+[MIT](LICENSE). This covers the code and the trained weights. `main.py` is adapted from the [PyTorch transfer learning tutorial](https://pytorch.org/tutorials/beginner/transfer_learning_tutorial.html) by Sasank Chilamkurthy (BSD license).
