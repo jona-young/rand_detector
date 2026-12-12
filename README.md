@@ -56,4 +56,24 @@ In both cases it then shows sample validation predictions, followed by [Grad-CAM
 
 ## Weights
 
-The trained weights aren't included in this repository.
+Trained weights are attached to the [v1.0 release](https://github.com/jona-young/rand_detector/releases/tag/v1.0) (`model_ft.pt`, 107 MB). Download the file into the repository root and `main.py` will load it instead of training:
+
+```bash
+gh release download v1.0 --repo jona-young/rand_detector --pattern model_ft.pt
+```
+
+To use the weights in your own code:
+
+```python
+import torch
+import torch.nn as nn
+from torchvision import models
+
+model = models.convnext_tiny()
+model.classifier[2] = nn.Linear(model.classifier[2].in_features, 2)
+model.load_state_dict(torch.load("model_ft.pt", map_location="cpu", weights_only=True))
+model.eval()
+# Output index 0 = normal, 1 = rand_repaired
+```
+
+Prepare images the same way as the validation set in `main.py`: pad to a square, resize to 384×384, then apply ImageNet normalization.
