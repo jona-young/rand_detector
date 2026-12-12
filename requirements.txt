@@ -4,4 +4,3 @@ numpy==2.5.5
 pillow==13.0.0
 matplotlib==3.11.2
 grad-cam==1.5.7
-scikit-learn==1.10.0
