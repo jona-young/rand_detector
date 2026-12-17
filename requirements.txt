@@ -4,3 +4,6 @@ numpy==2.5.5
 pillow==13.0.0
 matplotlib==3.11.2
 grad-cam==1.5.7
+onnx==1.23.2
+onnxruntime==1.32.0
+onnxscript==0.7.2

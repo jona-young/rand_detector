@@ -6,7 +6,7 @@ It was built for a shoe repair business that writes its social media captions au
 
 ## Results
 
-On a held-out validation set of 155 photos, the model gets **146–148 correct (about 94–95% accuracy)**. The exact number varies with the random seed.
+On a held-out validation set of 153 photos (57 normal, 96 rand repaired), the model gets **146–148 correct (about 95–97% accuracy)**. The exact number varies with the random seed. The released weights get 147 correct: they never label a normal shoe as rand repaired, and they miss 6 rand repairs.
 
 Photos were split into train and validation **by shoe pair**: every photo of a given pair is in the same split. Close-up photos of the same shoe look very alike, so without this the validation score would be inflated.
 
@@ -77,6 +77,50 @@ model.eval()
 ```
 
 Prepare images the same way as the validation set in `main.py`: pad to a square, resize to 384×384, then apply ImageNet normalization.
+
+## ONNX
+
+The [v1.1 release](https://github.com/jona-young/rand_detector/releases/tag/v1.1) adds `rand_fp32.onnx` (112 MB), an ONNX export of the same weights. Use it to run the model without PyTorch, for example with ONNX Runtime in a web app. On the validation set it gives the same prediction as the PyTorch model for every photo.
+
+```bash
+gh release download v1.1 --repo jona-young/rand_detector --pattern rand_fp32.onnx
+```
+
+- **Input** `input`: float32, shape `[batch, 3, 384, 384]`, RGB.
+- **Output** `logits`: shape `[batch, 2]`. Index 0 = `normal`, 1 = `rand_repaired`.
+
+Preprocess each photo exactly as `main.py` does for validation, or accuracy will drop:
+
+1. Rotate it according to its EXIF orientation.
+2. Pad it to a square with black. Don't crop it.
+3. Resize to 384×384.
+4. Scale pixels to 0–1, then normalize with mean `[0.485, 0.456, 0.406]` and std `[0.229, 0.224, 0.225]`.
+
+```python
+import numpy as np
+import onnxruntime as ort
+from PIL import Image, ImageOps
+
+session = ort.InferenceSession("rand_fp32.onnx")
+
+img = ImageOps.exif_transpose(Image.open("shoe.jpg")).convert("RGB")
+side = max(img.size)
+img = ImageOps.pad(img, (side, side), color=(0, 0, 0)).resize((384, 384), Image.BILINEAR)
+x = (np.asarray(img, dtype=np.float32) / 255 - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]
+x = x.transpose(2, 0, 1)[None].astype(np.float32)
+
+logits = session.run(None, {"input": x})[0]
+print(["normal", "rand_repaired"][logits.argmax()])
+```
+
+To rebuild the ONNX files and compare them with the PyTorch model:
+
+```bash
+python export_onnx.py   # writes rand_fp32.onnx and rand_int8.onnx from model_ft.pt
+python eval_onnx.py     # validation accuracy, agreement with PyTorch, file size, CPU latency
+```
+
+`export_onnx.py` also writes `rand_int8.onnx` (28 MB), a quantized version. It isn't released: it labels one normal shoe as rand repaired and changes some confidence scores by up to 0.37, and it's barely faster on CPU.
 
 ## License
 
